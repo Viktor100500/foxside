@@ -2,7 +2,7 @@
 
 Foxside lets a Codex agent work with tabs in your existing Firefox profile. Ask it to find a page, compare tabs, follow links or fill in a form. You can keep using other tabs while the agent works. The sidebar lets you review access requests, see active permissions and pause the agent.
 
-**0.3.1 · Experimental · English · Linux desktop only**
+**0.3.2 · Experimental · English · Linux desktop only**
 
 Foxside is an independent project. It is unaffiliated with Mozilla and OpenAI. [MIT license](LICENSE) · [Privacy policy](PRIVACY.md) · [Report an issue](https://github.com/Viktor100500/foxside/issues)
 
@@ -29,6 +29,12 @@ python3 setup.py
 
 Mention `$firefox-agent` or `firefox_local` if Codex needs help choosing the tool. You can work entirely from a Codex conversation. The sidebar chat is optional.
 
+### Sidebar targeting
+
+The sidebar shows the title and number of its active tab. Each message targets that tab, any pages you attach with **@ Tabs**, and tabs the agent opens for that message. Other tab IDs are rejected before a permission prompt appears. A resumed chat uses the tab you send from. If you switch away, a request stays with its target and appears in that tab's sidebar or a separate Firefox window. Check the tab number, title and URL before allowing it. Browser-wide requests can appear in a separate window.
+
+The desktop MCP tool still supports discovery across your Firefox profile with your permission. Update both the extension and the local companion together.
+
 - Review requests within 45 seconds in the sidebar or a separate Firefox window. Sharing the tab list exposes titles and URLs. Allow this once or for 30 minutes.
 - Approve individual actions, allow reading a site for the session or grant control for 30 minutes. To grant control in advance, visit the site, press **Ctrl+Shift+Period** and choose **Allow control for 30 minutes**.
 - Control covers every tab with the same scheme, host and port. All local Foxside clients under your operating system account can use the grant, even with the sidebar closed. They can read, click, navigate, enter data and submit forms. Check the origin carefully. Actions may be irreversible.
@@ -42,6 +48,14 @@ On ordinary sites, ask the agent to fill the form, check it and wait for your re
 Firefox [restricts extension access](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Content_scripts#restricted_domains) on domains including addons.mozilla.org. Foxside hides the control button for protected pages. If access fails after a grant, Foxside revokes control for that origin. Use **Check again** after changing available site permissions.
 
 When the field values are already known, ask Codex to use `prepare_fields`. Approve the request and open Foxside on the target tab. Review each value and drag its label into the corresponding field or choose **Copy** and paste. Drafts expire after 15 minutes. You complete and submit the form yourself. This workflow requires no site API key.
+
+You can also choose **Import draft fields…** on the target tab and select a local JSON file. Foxside checks the exact origin (scheme, host and port) and the selected tab before displaying the draft. Only import files you trust. A draft for an example site looks like this
+
+```json
+{"origin":"https://example.org","fields":[{"label":"Name","text":"Example"}]}
+```
+
+The file stays on your computer. You can discard the displayed values at any time.
 
 ## Other features
 

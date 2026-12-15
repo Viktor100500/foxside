@@ -36,5 +36,22 @@ const FoxAccess=(()=>{
       return mode==='fill_form'?{ref:key,text:x.text}:{label:key,text:x.text};
     });
   }
-  return {reason,explain,validate,denied};
+  function importDraft(doc,url) {
+    if (!doc || !/^https?:/.test(url) || doc.origin!==new URL(url).origin)
+      throw Error('This draft belongs to another site.');
+    return validate(doc.fields,'prepare_fields');
+  }
+  function visible(request,panel,panels) {
+    const matches=p=>!p.popup && request.target!=null && p.tab===request.target;
+    return panel.popup ? ![...panels].some(matches) : matches(panel);
+  }
+  function scopeTab(a,scope) {
+    if(!scope)return;
+    if(!['status','tabs','open','history','bookmarks','download','downloads'].includes(a.action)){
+      if(a.tab==null)a.tab=scope.source;
+      if(!scope.targets.has(a.tab))
+        throw Error('Outside this sidebar request. Select the intended tab or attach it with @ Tabs.');
+    }
+  }
+  return {reason,explain,validate,denied,importDraft,visible,scopeTab};
 })();

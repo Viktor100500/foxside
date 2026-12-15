@@ -8,13 +8,13 @@ When you allow tab discovery, Codex can receive tab titles, URLs including searc
 
 Depending on your request and permissions, Codex may receive page text, selections, links, visible controls, captions, screenshots, navigation and interaction results. Page content may include personal communications. Screenshots can include content embedded from other sites.
 
-Sidebar messages and attachments go to Codex. Each page attachment includes its title, URL, up to 24,000 characters of page text and up to 8,000 characters of selected text. You can remove attachments before sending.
+Sidebar messages include the source tab number and its page access status. Sending a message alone does not attach the page title, address or contents. Sidebar messages and attachments go to Codex. Each page attachment includes its title, URL, up to 24,000 characters of page text and up to 8,000 characters of selected text. You can remove attachments before sending.
 
 Optional permissions enable history and bookmark searches, downloads and tab groups. Results can include titles, URLs, visit times, download names and status. When you choose a file for upload, Foxside places it in the selected website's file field. Sites can receive files and form values immediately, even before you submit a form.
 
 ## Form drafts
 
-With your approval, Codex can send up to 20 draft values to the Foxside sidebar for the current page. Preparing drafts does not enter them into the site. They stay in extension memory for up to 15 minutes. Discarding them, pausing Foxside, navigating away or closing the tab clears the drafts. Copying a value places it on the system clipboard. Your clipboard manager may retain it. A website may save values as soon as you paste, drag or enter them.
+You can import a local JSON draft for the current site. Foxside reads the file in the extension and does not send it to Codex or the website. Discarding a draft leaves the original file on disk. With your approval, Codex can send up to 20 draft values to the Foxside sidebar for the current page. Preparing drafts does not enter them into the site. They stay in extension memory for up to 15 minutes. Discarding them, pausing Foxside, navigating away or closing the tab clears the drafts. Copying a value places it on the system clipboard. Your clipboard manager may retain it. A website may save values as soon as you paste, drag or enter them.
 
 ## Access and retention
 

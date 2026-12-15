@@ -52,3 +52,9 @@ a{color:var(--accent)}
 .field-item b{cursor:grab;display:inline-block;padding:5px 0;overflow-wrap:anywhere}
 .field-item button{color:var(--accent);float:right}
 .field-item textarea{border:1px solid var(--line);padding:5px;font-size:12px}
+
+#target{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:7px}
+#loadDraft{margin-top:6px;background:var(--mint);color:var(--ink);width:100%}
+#draftFile[hidden]{display:none}
+.target-label{font-weight:600;margin-top:6px}
+#agent{flex-shrink:0}

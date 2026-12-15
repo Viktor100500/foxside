@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Foxside for Codex",
   "description": "Let Codex work with your Firefox tabs on Linux. Requires Firefox Flatpak, the local Foxside companion and Codex CLI.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "browser_specific_settings": {
     "gecko": {
       "id": "foxside-codex@local.invalid",

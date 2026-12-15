@@ -37,6 +37,8 @@ SOCK=f"/run/user/{os.getuid()}/foxside-mcp.sock"
 def run(args):
     if args.get("action") not in ACTIONS or set(args)-PROPS.keys():
         raise ValueError("Invalid action or parameters")
+    if len(sys.argv)==3 and sys.argv[1]=="--sidebar-run":
+        args={**args,"_sidebarRun":sys.argv[2]}
     payload=json.dumps(args,ensure_ascii=False).encode()
     if len(payload)>60000: raise ValueError("Too much input")
     if args["action"]=="status" and not os.path.exists(SOCK):
@@ -58,7 +60,7 @@ def answer(req):
     params=req.get("params",{})
     if method=="initialize":
         return {"protocolVersion":params.get("protocolVersion","2025-06-18"),"capabilities":{"tools":{}},
-                "serverInfo":{"name":"foxside","version":"0.3.1"}}
+                "serverInfo":{"name":"foxside","version":"0.3.2"}}
     if method=="ping": return {}
     if method=="tools/list": return {"tools":[TOOL]}
     if method=="tools/call":

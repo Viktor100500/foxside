@@ -2,13 +2,14 @@
 const $=id=>document.getElementById(id);
 const popup=location.hash==='#approval';
 if(popup)document.body.classList.add('popup');
+document.querySelector('header strong').textContent='Foxside '+browser.runtime.getManifest().version;
 const port=browser.runtime.connect({name:'panel'});
 const emit=(kind,extra={})=>port.postMessage({kind,...extra});
 const elem=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
 function button(label,fn,cls) {
   const b=elem('button',label,cls);b.type='button';b.onclick=fn;return b;
 }
-let tab, state, lastFeed='', lastRequests='', win;
+let tab, state, lastFeed='', lastRequests='', win, revision=0;
 const drafts=new Map();
 const valid=t=>t&&!t.incognito&&/^https?:\/\//i.test(t.url);
 function notice(text) {$('notice').textContent=text;$('notice').hidden=!text;}
@@ -38,6 +39,24 @@ function showFields(fields){
     row.append(handle,copy,preview);return row;
   }));
 }
+$('loadDraft').onclick=() => {
+  const {id,url}=tab;
+  const input=$('draftFile');
+  input.value='';
+  input.onchange=async()=>{
+    try {
+      const file=input.files[0];
+      if(!file)return;
+      if(file.size>150000)throw Error('Choose a JSON draft smaller than 150 KB.');
+      const doc=JSON.parse(await file.text());
+      if(tab.id!==id||tab.url!==url)throw Error('The tab changed. Import again.');
+      FoxAccess.importDraft(doc,url);
+      notice('');
+      emit('import',{tab:id,url,doc});
+    } catch(e){notice(e instanceof SyntaxError?'Choose a valid JSON draft.':e.message);}
+  };
+  input.click();
+};
 $('discard').onclick=()=>emit('discard');
 $('retrySite').onclick=()=>emit('retrySite',{url:tab.url});
 function permissionsView(){
@@ -50,7 +69,10 @@ function permissionsView(){
   $('retrySite').hidden=reason!=='permission';
   $('current').disabled=!!reason||!valid(tab);
   $('manage').hidden=!!reason;
-  if(reason) $('site').textContent=origin||'Browser page';
+  $('target').textContent='Tab '+tab.id+' · '+(tab.title||origin||'Browser page');
+  $('target').title=tab.url;
+  $('loadDraft').hidden=!origin;
+  $('loadDraft').disabled=state.paused||state.blocked.includes(origin);
   const active=state.access.some(([o])=>o===origin);
   $('site').textContent=origin||'Open a website';
   $('manage').disabled=!!reason||!origin||state.paused||!state.connected||state.blocked.includes(origin);
@@ -77,9 +99,16 @@ function add(t) {
   pages();$('picker').hidden=true;$('prompt').focus();
 }
 async function refresh(){
+  const n=++revision;
   const [t]=await browser.tabs.query({windowId:win,active:true});
-  if(!t) return;
-  if(tab?.id!==t.id||tab?.url!==t.url)showFields([]);
+  if(!t||n!==revision)return;
+  if(tab?.id!==t.id||tab?.url!==t.url){
+    showFields([]);
+    lastRequests='';$('requests').replaceChildren();
+    $('picker').hidden=true;
+    $('go').disabled=true;
+    notice('');
+  }
   tab=t;$('prompt').value=draft().text;pages();emit('tab',{tab:t.id});
 }
 browser.windows.getCurrent().then(w=>{win=w.id;refresh();});
@@ -123,6 +152,7 @@ async function extras(){
 function approval(r) {
   const box=elem('div',null,'request');
   box.append(elem('b',r.label));
+  box.append(elem('div',r.target!=null?'Tab '+r.target+(r.title?' · '+r.title:''):'Browser-wide request','target-label'));
   const desc=[r.page,r.page===r.expected?null:r.expected,JSON.stringify(r.args,null,2)].filter(Boolean).join('\n');
   box.append(elem('small',desc));
   let upload;
@@ -184,6 +214,7 @@ function renderFeed(c) {
 port.onMessage.addListener(m=>{
   if(m.kind==='error')return notice(m.text);
   if(m.kind==='draft'){
+    if(!tab||tab.id!==m.id||tab.url!==m.url)return;
     if(m.text) $('prompt').value=draft().text='“'+m.text+'”\n';
     else if(m.url===tab.url)add(tab);
     $('prompt').focus();return;
@@ -214,6 +245,7 @@ document.querySelector('form').onsubmit=e=>{
   e.preventDefault();
   if(state?.chat.busy)return emit('stop');
   if(!draft().text.trim())return;
-  notice('');emit('ask',draft());
+  if(!tab||state?.tabId!==tab.id)return;
+  notice('');emit('ask',{...draft(),tab:tab.id,url:tab.url});
 };
 $('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!state?.chat.busy)$('go').click();}};

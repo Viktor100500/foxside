@@ -8,10 +8,12 @@
 <button id="pause" title="Pause agent control">Pause</button><button id="new" title="New chat">＋</button></header>
 <div id="agent">
 <b>Codex agent</b>
-<div id="site"></div>
+<div id="site"></div><small id="target"></small>
 <button id="manage" class="main">Allow control for 30 minutes</button>
 <small id="scope">The agent can read pages, click buttons and submit forms across all tabs on this site.</small>
 <button hidden id="retrySite">Check again</button>
+<button id="loadDraft" hidden>Import draft fields…</button>
+<input id="draftFile" type="file" accept=".json,application/json" hidden>
 <div id="leases"></div>
 </div>
 <nav><select id="recent" aria-label="Recent chats"></select><button id="settings">Access</button></nav>
@@ -20,14 +22,14 @@
 <div id="grants"></div>
 <button id="block">Block this site for this session</button>
 <div id="blocked"></div>
-<p>Grants apply to all local Foxside clients under your account. Codex receives shared data and may save it in your history.</p>
+<p>Sidebar requests use this tab, pages you attach and tabs opened by that request. Grants apply to all local Foxside clients under your account. Codex receives shared data and may save it in your history.</p>
 <p>Optional features</p><div id="extras"></div>
 <button id="clear">Clear sidebar chats</button>
 <p>Codex CLI stores its own chat history. Manage it in Codex.</p>
 </section>
 <div id="requests" aria-live="polite"></div>
 <section id="prepared" hidden>
-<b>Draft fields from Codex</b><p>Review the text. Drag each label into its field or copy the value. Drafts expire in 15 minutes or when you leave the page.</p>
+<b>Draft fields</b><p>Review the text. Drag each label into its field or copy the value. Drafts expire in 15 minutes or when you leave the page.</p>
 <div id="fields"></div><button id="discard">Discard drafts</button>
 </section>
 <main id="feed" aria-live="polite"></main>
