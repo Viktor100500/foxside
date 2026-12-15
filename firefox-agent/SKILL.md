@@ -5,7 +5,7 @@ description: Manage the user's actual Mozilla Firefox tabs with Foxside. Use whe
 
 # Firefox via Foxside
 
-Use the MCP tool `firefox_local.firefox` (sometimes named `mcp__firefox_local__firefox`). Start with `{"action":"status"}`. A connected instance exposes `sharedTabs` the user has already shared. If paused, let the user resume. If disconnected, ask the user to load `Downloads/Foxside/Foxside-Firefox.zip` as a temporary add-on from `about:debugging#/runtime/this-firefox` in Firefox.
+Use the MCP tool `firefox_local.firefox` (sometimes named `mcp__firefox_local__firefox`). Start with `{"action":"status"}`. A connected instance exposes `sharedTabs` the user has already shared. If paused, let the user resume. For an explicit task in Firefox, if disconnected, call `{"action":"start"}` once. This opens Firefox Flatpak only when it is closed and waits for a connection. Skip startup for a status-only check, when the user wants Firefox kept closed, or when paused. If still disconnected, explain the reported problem. Signed Foxside installations should be enabled in `about:addons`. For unsigned development builds, the user can load `Downloads/Foxside/Foxside-Firefox.zip` as a temporary add-on from `about:debugging#/runtime/this-firefox` in Firefox. Do not replay pending page actions.
 
 If the session lacks the MCP tool and shell access is available, the same local client accepts one JSON object on standard input. It uses the same permission checks. Example:
 

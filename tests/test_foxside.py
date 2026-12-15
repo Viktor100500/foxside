@@ -1,3 +1,5 @@
+import importlib.util
+from unittest.mock import patch
 import json
 from pathlib import Path
 import subprocess
@@ -36,5 +38,45 @@ class FoxsideTests(unittest.TestCase):
         self.assertEqual(hello['serverInfo']['version'],json.loads((ROOT/'extension/manifest.json').read_text())['version'])
         self.assertEqual(tools['tools'][0]['name'],'firefox')
         self.assertTrue(error['isError'])
+
+class AvailabilityTests(unittest.TestCase):
+    def setUp(self):
+        spec=importlib.util.spec_from_file_location("foxside_mcp",ROOT/"host/mcp.py")
+        self.mcp=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.mcp)
+        self.ready={"type":"text","text":json.dumps({"connected":True,"paused":True})}
+
+    def test_status_and_start_when_connected(self):
+        with patch.object(self.mcp,"exchange",return_value=self.ready), patch.object(self.mcp,"firefox_running") as running:
+            self.assertEqual(self.mcp.run({"action":"start"}),self.ready)
+            running.assert_not_called()
+
+    def test_stale_socket_never_starts_browser_on_status(self):
+        with patch.object(self.mcp,"exchange",side_effect=ConnectionRefusedError), patch.object(self.mcp,"firefox_running") as running:
+            self.assertFalse(json.loads(self.mcp.run({"action":"status"})["text"])["connected"])
+            running.assert_not_called()
+
+    def test_start_launches_only_if_needed(self):
+        for opened in (True,False):
+            with patch.object(self.mcp,"exchange",side_effect=[FileNotFoundError(),self.ready]) as exchange, \
+                 patch.object(self.mcp,"firefox_running",return_value=opened), \
+                 patch.object(self.mcp.subprocess,"Popen") as launch, patch.object(self.mcp.time,"sleep"):
+                self.assertEqual(self.mcp.run({"action":"start"}),self.ready)
+                self.assertEqual(launch.call_count,0 if opened else 1)
+                self.assertTrue(all(c.args[0]=={"action":"status"} for c in exchange.call_args_list))
+
+    def test_start_rejects_sidebar_and_arguments(self):
+        with patch.object(self.mcp,"start_firefox") as start:
+            with self.assertRaises(ValueError):
+                self.mcp.run({"action":"start","url":"https://example.org"})
+            with patch.object(sys,"argv",["mcp.py","--sidebar-run","test"]), self.assertRaises(ValueError):
+                self.mcp.run({"action":"start"})
+            start.assert_not_called()
+
+    def test_no_page_replay(self):
+        with patch.object(self.mcp,"exchange",side_effect=ConnectionResetError) as exchange:
+            with self.assertRaises(ConnectionResetError):
+                self.mcp.run({"action":"click","tab":23,"ref":"one"})
+            exchange.assert_called_once()
 
 if __name__=='__main__':unittest.main()

@@ -73,6 +73,12 @@ The local companion uses Unix sockets. Codex may send shared content to your mod
 
 Foxside works with one active Firefox profile. It has no native @Firefox mention in the Codex app, shared Chrome permission store, ChatGPT chat import or memory sync. Sites may reject synthetic input. Browser dialogs and some media players require manual interaction. Use an interactive Codex chat when possible. Noninteractive `codex exec` calls, including sidebar chat actions, may fail when Codex requires tool approval.
 
+## Availability after restarting Firefox
+
+A Mozilla-signed installation stays installed between sessions. A temporary ZIP must be loaded again after a browser restart. Firefox connects to the socket-activated companion when the extension starts. The extension retries a lost connection every 10 seconds.
+
+For a Firefox task, the desktop agent can use `{"action":"start"}` when disconnected. The companion starts Firefox Flatpak if it is closed and checks for the extension for up to 15 seconds. A status check alone never launches Firefox. Startup leaves pause and permission choices intact. Previous page operations are never replayed.
+
 ## Check the connection
 
 ```sh
