@@ -17,22 +17,22 @@ const FoxAccess=(()=>{
     return null;
   };
   function explain(code) {
-    if(code==='protected')return 'Firefox защищает эту страницу. Автоматическое чтение и ввод недоступны. Для формы можно подготовить текст в панели.';
-    if(code==='permission')return 'Firefox запретил доступ. Проверьте разрешения Foxside на сайт или подготовьте текст в панели.';
-    if(code==='unsupported')return 'Выберите обычную страницу HTTP или HTTPS.';
+    if(code==='protected')return 'Firefox protects this page. Foxside can prepare text in the sidebar, but cannot read or fill the page.';
+    if(code==='permission')return 'Firefox denied access. Check site permissions for Foxside or prepare text in the sidebar.';
+    if(code==='unsupported')return 'Choose an HTTP or HTTPS page.';
     return '';
   }
   function validate(fields,mode) {
-    if(!Array.isArray(fields)||fields.length<1||fields.length>20)throw Error('Нужно от 1 до 20 полей.');
+    if(!Array.isArray(fields)||fields.length<1||fields.length>20)throw Error('Provide 1 to 20 fields.');
     let total=0;
     const seen=new Set();
     return fields.map(x=>{
       const key=mode==='fill_form'?x?.ref:x?.label;
       if(typeof key!=='string'||!key.trim()||key.length>140||seen.has(key)||typeof x.text!=='string')
-        throw Error('Проверьте названия, ссылки и значения полей.');
+        throw Error('Check the field labels, references and values.');
       seen.add(key);
       total+=x.text.length;
-      if(total>24000)throw Error('Максимум 24 000 символов.');
+      if(total>24000)throw Error('The limit is 24,000 characters.');
       return mode==='fill_form'?{ref:key,text:x.text}:{label:key,text:x.text};
     });
   }

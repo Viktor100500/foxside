@@ -58,7 +58,7 @@ def answer(req):
     params=req.get("params",{})
     if method=="initialize":
         return {"protocolVersion":params.get("protocolVersion","2025-06-18"),"capabilities":{"tools":{}},
-                "serverInfo":{"name":"foxside","version":"0.3.0"}}
+                "serverInfo":{"name":"foxside","version":"0.3.1"}}
     if method=="ping": return {}
     if method=="tools/list": return {"tools":[TOOL]}
     if method=="tools/call":
@@ -66,7 +66,7 @@ def answer(req):
             if params.get("name")!="firefox": raise ValueError("Unknown tool")
             return {"content":[run(params.get("arguments",{}))]}
         except Exception as e:
-            msg="Откройте Foxside в Firefox." if isinstance(e,OSError) else str(e)
+            msg="Open Foxside in Firefox." if isinstance(e,OSError) else str(e)
             return {"isError":True,"content":[{"type":"text","text":msg}]}
     raise ValueError("Method not found")
 

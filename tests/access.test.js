@@ -4,7 +4,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const code=fs.readFileSync(path.join(__dirname,'../extension/access.js'),'utf8');
 const access=vm.runInNewContext(code+'\nFoxAccess',{URL});
-assert.equal(access.reason('https://addons.mozilla.org/ru/developers/'),'protected');
+assert.equal(access.reason('https://addons.mozilla.org/en-US/developers/'),'protected');
 assert.equal(access.reason('https://accounts.firefox.com/'),'protected');
 assert.equal(access.reason('https://addons.mozilla.org.example.org/'),null);
 assert.equal(access.reason('about:debugging'),'unsupported');

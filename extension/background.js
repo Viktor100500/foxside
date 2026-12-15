@@ -54,21 +54,21 @@ const valid=t=>!t.incognito && good(t.url);
 const publicTab=t=>({tab:t.id,title:t.title,url:t.url,active:t.active,window:t.windowId,groupId:t.groupId,pageAccess:pageReason(t.url)||'requestable'});
 const readable=new Set(['snapshot','frames','captions']);
 const labels={
-  prepare_fields:'Показать заготовки в панели без отправки на сайт',fill_form:'Заполнить поля формы',
-  group:'Сгруппировать вкладку',ungroup:'Исключить вкладку из группы',tabs:'Список вкладок с адресами',history:'Поиск в истории',bookmarks:'Поиск в закладках',
-  bookmark:'Добавить в закладки',download:'Скачать файл',downloads:'Последние загрузки',open:'Новая вкладка',
-  navigate:'Перейти по адресу',back:'Назад',forward:'Вперёд',reload:'Обновить',activate:'Показать вкладку',
-  close:'Закрыть вкладку',snapshot:'Прочитать страницу',screenshot:'Снимок вкладки',frames:'Список фреймов',
-  captions:'Прочитать субтитры',seek:'Перемотать видео',scroll:'Прокрутить',wait:'Дождаться элемента',
-  hover:'Навести указатель',click:'Нажать',double_click:'Двойное нажатие',fill:'Заполнить поле',
-  select:'Выбрать значение',press:'Нажать клавишу',drag:'Перетащить',upload:'Передать выбранный файл'
+  prepare_fields:'Show draft values in the sidebar without sending them to the site',fill_form:'Fill form fields',
+  group:'Group tab',ungroup:'Remove tab from group',tabs:'List tab titles and URLs',history:'Search history',bookmarks:'Search bookmarks',
+  bookmark:'Bookmark this page',download:'Download a file',downloads:'View recent downloads',open:'Open a new tab',
+  navigate:'Go to URL',back:'Go back',forward:'Go forward',reload:'Reload tab',activate:'Switch to tab',
+  close:'Close tab',snapshot:'Read page',screenshot:'Take a screenshot',frames:'List frames',
+  captions:'Read captions',seek:'Seek in video',scroll:'Scroll',wait:'Wait for element',
+  hover:'Hover',click:'Click',double_click:'Double-click',fill:'Fill field',
+  select:'Select option',press:'Press key',drag:'Drag',upload:'Upload selected file'
 };
 const send=(p,m)=>{try {p.postMessage(m);} catch {panels.delete(p);}};
 function chatFor(id) {
   if (!active.has(id)) {
     const key=crypto.randomUUID();
     active.set(id,key);
-    chats.set(key,{key,id,title:'Новый чат',items:[],busy:false,thread:null});
+    chats.set(key,{key,id,title:'New chat',items:[],busy:false,thread:null});
   }
   return chats.get(active.get(id));
 }
@@ -101,7 +101,7 @@ function connect() {
     if (native!==port) return;
     native=null; connected=false; stopAll();
     for (const c of runs.values()) {
-      c.busy=false; c.items.push({role:'error',text:'Связь с Codex прервана.'});
+      c.busy=false; c.items.push({role:'error',text:'Lost connection to Codex.'});
     }
     runs.clear(); sync();
     timer=setTimeout(connect,10000);
@@ -129,7 +129,7 @@ function allowed(url) {
   return !url || !blocked.has(new URL(url).origin);
 }
 function checkAccess(...urls) {
-  if (paused || !urls.every(allowed)) throw Error('Пауза или доступ к сайту запрещён.');
+  if (paused || !urls.every(allowed)) throw Error('Control is paused or the site is blocked.');
 }
 function approve(a,tab,expected) {
   checkAccess(tab?.url,expected,a.url);
@@ -150,7 +150,7 @@ function approve(a,tab,expected) {
         if (remember==='manage' && canManage) permit(origin);
         if (remember==='list' && a.action==='tabs') listUntil=Date.now()+duration;
         resolve(file);
-      } else reject(Error('Нет разрешения. Откройте панель Foxside в Firefox и подтвердите действие.'));
+      } else reject(Error('Permission denied or timed out. Check the Foxside sidebar in Firefox.'));
       sync();
     }
     const timeout=setTimeout(()=>finish(false),45000);
@@ -159,13 +159,13 @@ function approve(a,tab,expected) {
 }
 function safeURL(s) {
   const u=new URL(s);
-  if (!good(u.href)||u.username||u.password) throw Error('Нужен адрес HTTP или HTTPS без учётных данных.');
+  if (!good(u.href)||u.username||u.password) throw Error('Use an HTTP or HTTPS URL without credentials.');
   return u.href;
 }
 async function current(id,expected) {
   const t=await B.tabs.get(id);
   checkAccess(t.url);
-  if (!valid(t)||expected && t.url!==expected) throw Error('Вкладка недоступна или адрес изменился.');
+  if (!valid(t)||expected && t.url!==expected) throw Error('The tab is unavailable or its URL changed.');
   return t;
 }
 async function attach(tab,expected,frameId=0) {
@@ -186,14 +186,14 @@ async function page(tab,a,expected) {
   const frameId=a.frame||0;
   await attach(tab,expected,frameId);
   const r=await B.tabs.sendMessage(tab.id,{kind:'page',args:{...a,expected}},{frameId});
-  if (!r || r.error) throw Error(r?.error||'Страница недоступна');
+  if (!r || r.error) throw Error(r?.error||'Page unavailable');
   return r.value;
 }
 async function settled(id) {
   const end=Date.now()+7000;
   do {
     await new Promise(r=>setTimeout(r,130));
-    if(paused)throw Error('Пауза');
+    if(paused)throw Error('Paused');
     const tab=await B.tabs.get(id);
     if(tab.status==='complete' && valid(tab))break;
   } while(Date.now()<end);
@@ -207,30 +207,30 @@ async function tool(a) {
       listAccess:listUntil>Date.now(), sharedTabs:paused?[]:(await B.tabs.query({})).filter(t=>
         valid(t)&&allowed(t.url)&&managed(t.url)).map(publicTab)};
   }
-  if (paused || !Object.hasOwn(labels,a.action)) throw Error('Управление приостановлено или команда неизвестна.');
+  if (paused || !Object.hasOwn(labels,a.action)) throw Error('Control is paused or the action is unknown.');
   const op=a.action;
   const global=['tabs','history','bookmarks','downloads','open','download'].includes(op);
   const t=global?null:await current(a.tab);
   if(op==='prepare_fields' && a.url && safeURL(a.url)!==t.url)
-    throw Error('Адрес изменился. Выберите нужную вкладку.');
+    throw Error('The URL changed. Select the intended tab.');
   if (['navigate','open','download'].includes(op)) a.url=safeURL(a.url);
   const expected=a.frame ? safeURL((await B.webNavigation.getFrame({tabId:t.id,frameId:a.frame})).url) : t?.url;
-  if (paused) throw Error('Пауза');
+  if (paused) throw Error('Paused');
   if (t && !tabOps.has(op)) {
     requirePage(t.url);
     requirePage(expected);
   }
   if (op==='fill_form'||op==='prepare_fields') {
     a.fields=FoxAccess.validate(a.fields,op);
-    if(op==='prepare_fields' && a.frame)throw Error('Укажите вкладку без фрейма.');
+    if(op==='prepare_fields' && a.frame)throw Error('Specify a tab without a frame.');
   }
   const perm=({group:'tabGroups',ungroup:'tabGroups',download:'downloads',downloads:'downloads',history:'history',bookmarks:'bookmarks',bookmark:'bookmarks'})[op];
   const req={permissions:[perm]};
   if (perm==='bookmarks')req.data_collection=['bookmarksInfo'];
-  if (perm && !await B.permissions.contains(req)) throw Error('Включите разрешение '+perm+' в разделе «Доступ» панели Foxside.');
+  if (perm && !await B.permissions.contains(req)) throw Error('Enable the '+perm+' permission under Access in the Foxside sidebar.');
   const file=await approve(a,t,expected);
   checkAccess(t?.url,expected,a.url);
-  if (paused) throw Error('Пауза');
+  if (paused) throw Error('Paused');
   if (t) await current(t.id,t.url);
   switch(op) {
     case 'prepare_fields':
@@ -276,7 +276,7 @@ async function tool(a) {
   }
 }
 async function ask(p,m) {
-  if (paused || !connected) throw Error('Проверьте соединение с локальным компонентом.');
+  if (paused || !connected) throw Error('Check the connection to the local companion.');
   const sourceTab=p.tab;
   const c=chatFor(p.tab);
   if (c.busy || !m.text.trim()) return;
@@ -289,7 +289,7 @@ async function ask(p,m) {
       context.push({tab:t.id,url:t.url,title:t.title,text,selection});
     }
     checkAccess(...context.map(x=>x.url));
-    if (paused||!connected) throw Error('Отправка прервана.');
+    if (paused||!connected) throw Error('Sending was interrupted.');
     if (!c.items.length) c.title=m.text.trim().slice(0,54);
     c.items.push({role:'user',text:m.text,pages:context.map(x=>x.title)});
     const id=crypto.randomUUID();
@@ -347,7 +347,7 @@ B.tabs.onUpdated.addListener((id,change)=>{
 });
 B.permissions.onAdded.addListener(()=>{FoxAccess.denied.clear();sync();});
 B.browserAction.onClicked.addListener(()=>B.sidebarAction.toggle());
-B.contextMenus.create({id:'ask',title:'Спросить Codex',contexts:['selection','page','link','video'],documentUrlPatterns:['http://*/*','https://*/*']});
+B.contextMenus.create({id:'ask',title:'Ask Codex',contexts:['selection','page','link','video'],documentUrlPatterns:['http://*/*','https://*/*']});
 B.contextMenus.onClicked.addListener((info,t)=>{
   if(!valid(t)) return;
   draft={id:t.id,url:t.url,text:info.selectionText||info.linkUrl||''};

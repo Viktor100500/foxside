@@ -1,25 +1,16 @@
-# Foxside для Codex · 0.3.0
+# Foxside for Codex
 
-Независимое расширение для Firefox Flatpak на Linux с systemd и локальным Codex CLI. Язык интерфейса — русский. Расширение не связано с OpenAI или Mozilla. Это предварительная версия.
+Foxside lets a Codex agent work with tabs in your existing Firefox profile. Ask it to find a page, compare tabs, follow links or fill in a form. You can keep using other tabs while the agent works. The sidebar lets you review access requests, see active permissions and pause the agent.
 
-**Поддерживаемая конфигурация** — Linux, Firefox 140+ из Flatpak (`org.mozilla.firefox`), Python 3.11+, пользовательский systemd, `xdg-user-dir` и локальный [Codex CLI](https://developers.openai.com/codex/cli/). Проверено на SteamOS с Firefox 161 и Codex CLI 0.177.3. Для использования Codex нужен доступ к сервису, возможна оплата по тарифу.
+**0.3.1 · Experimental · English · Linux desktop only**
 
-[Установка](#install) · [Какие данные передаются](PRIVACY.md) · [Сообщить об ошибке](https://github.com/Viktor100500/foxside/issues) · [MIT](LICENSE)
+Foxside is an independent project. It is unaffiliated with Mozilla and OpenAI. [MIT license](LICENSE) · [Privacy policy](PRIVACY.md) · [Report an issue](https://github.com/Viktor100500/foxside/issues)
 
-## Как поручить работу агенту
+## Install
 
-Напишите в обычном чате Codex «В Firefox найди вкладку с расписанием, открой первую ссылку в новой вкладке и сравни даты». Если агент не выбрал инструмент автоматически, укажите `$firefox-agent` или `firefox_local`. Для работы с уже открытыми вкладками используйте профиль, где вы вошли на нужные сайты. Вести разговор в боковой панели не требуется.
+Use Firefox 140 or later from Flatpak (`org.mozilla.firefox`), Python 3.11+, systemd user services, xdg-user-dirs and [Codex CLI](https://developers.openai.com/codex/cli/) on your PATH. Git is needed to clone the repository. Conversations require a Codex account or model provider access and may incur charges.
 
-1. При первом запросе Firefox показывает подтверждение в панели или в отдельном окне. Ответьте в течение 45 секунд. Разрешение на список вкладок раскрывает названия и адреса. Это разрешение можно выдать однократно или на 30 минут.
-2. Разрешите одно действие, чтение до паузы или управление выбранным сайтом на 30 минут. Управление охватывает все вкладки с той же схемой, доменом и портом. Агент сможет читать страницы, переключаться между ними, переходить по ссылкам, заполнять поля и отправлять формы. Последствия на сайте могут быть необратимыми. Разрешайте управление только для доверенных задач. Клики могут вызвать переходы на другие сайты. Для чтения нового сайта потребуется отдельное разрешение.
-3. Чтобы заранее выбрать сайт, откройте его, нажмите Ctrl+Shift+точка и выберите «Разрешить на 30 минут». Агент увидит уже разрешённые вкладки через команду `status`. Для поиска других вкладок он может запросить список. Панель можно закрыть. Чтобы вернуть управление себе, откройте её и нажмите «Пауза».
-
-Временные разрешения действуют для всех местных клиентов Foxside этого пользователя. Они не привязаны к одному диалогу. Доступ к снимкам, файлам, истории и закрытию вкладок подтверждается отдельно. Сам Codex может дополнительно запросить разрешение на инструмент. Глобальные настройки подтверждений Codex установщик не меняет.
-
-<a id="install"></a>
-## Первая установка и повторный запуск
-
-Перед запуском просмотрите код установщика и [условия передачи данных](PRIVACY.md). Запускайте от обычного пользователя в графическом сеансе Linux. Сначала откройте Firefox хотя бы один раз.
+Open Firefox at least once. Review [how Foxside handles data](PRIVACY.md) and the installer. Run the following as your regular desktop user without sudo. If Codex needs authentication, run `codex login`.
 
 ```sh
 git clone https://github.com/Viktor100500/foxside.git
@@ -28,65 +19,66 @@ codex login status
 python3 setup.py
 ```
 
-Если вы скачали исходники архивом, распакуйте их и выполните последние две команды в каталоге проекта. Если Codex ещё не авторизован, выполните `codex login`.
+1. The installer registers the `firefox_local` MCP server and the `firefox-agent` skill. It places the companion in `~/.local/share/foxside-codex` and registers a Native Messaging host with Firefox Flatpak under `~/.var/app/org.mozilla.firefox`. The `foxside-codex.socket` user unit starts the service on demand.
+2. If you already have a signed copy, reload it. To test an unsigned build, enter `about:debugging#/runtime/this-firefox` in Firefox. Choose **Load Temporary Add-on…** and select `Foxside/Foxside-Firefox.zip` in your Downloads folder. Repeat after each Firefox restart. Permanent installation in standard Firefox requires [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+3. Start a new Codex chat. Restart Codex if the tool is missing. For updates, fetch the new source, run `python3 setup.py` again and reload the updated extension. Save any sidebar drafts first.
 
-1. Установщик добавит навык `firefox-agent`, зарегистрирует сервер MCP `firefox_local` и создаст ZIP в папке загрузок. Компонент хранится в `~/.local/share/foxside-codex`. Служба запускается по запросу через `foxside-codex.socket`. Для связи с Firefox устанавливаются манифесты Native Messaging и скрипт в каталоге Flatpak `~/.var/app/org.mozilla.firefox`. Для обновления повторите установку и перезапустите расширение.
-2. Если вы уже установили подписанное расширение, переходите к шагу 3. Для локальной проверки введите в адресную строку Firefox `about:debugging#/runtime/this-firefox`. Нажмите «Загрузить временное дополнение…» и выберите `Загрузки/Foxside/Foxside-Firefox.zip`. Распаковывать ZIP не нужно. После перезапуска Firefox повторите этот шаг.
-3. Откройте новый чат в Codex. Если навык или инструмент не появился, перезапустите Codex. Для работы через локальный агент используйте интерактивный чат. В неинтерактивном режиме `codex exec` запросы MCP могут отклоняться, когда Codex требует подтверждение. Это также относится к командам управления из дополнительного чата в панели.
+## Give the agent a task
 
-## Формы и защищённые страницы
+> In Firefox, find my two open train timetable tabs and compare the departure times. Leave both tabs open.
 
-Для обычной страницы попросите агента заполнить форму и проверить значения. Команда `fill_form` принимает до 20 полей из последнего снимка страницы. Перед вводом проверяются ссылки на элементы, типы полей, ограничения длины и доступность вариантов списка. Команда возвращает список проверенных полей. Если сайт изменил форму во время ввода, часть значений уже может быть внесена. Команда не нажимает кнопку отправки. Сайт может сохранять введённые данные автоматически.
+Mention `$firefox-agent` or `firefox_local` if Codex needs help choosing the tool. You can work entirely from a Codex conversation. The sidebar chat is optional.
 
-Firefox [ограничивает запуск сценариев на некоторых доменах](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Content_scripts#restricted_domains), включая addons.mozilla.org. Для таких вкладок панель объясняет ограничение и скрывает кнопку выдачи управления. Если правило доступа обнаружено во время запроса, Foxside отзывает разрешение этого источника. Кнопка «Проверить снова» повторяет проверку фактического доступа после изменения доступных пользователю разрешений.
+- Review requests within 45 seconds in the sidebar or a separate Firefox window. Sharing the tab list exposes titles and URLs. Allow this once or for 30 minutes.
+- Approve individual actions, allow reading a site for the session or grant control for 30 minutes. To grant control in advance, visit the site, press **Ctrl+Shift+Period** and choose **Allow control for 30 minutes**.
+- Control covers every tab with the same scheme, host and port. All local Foxside clients under your operating system account can use the grant, even with the sidebar closed. They can read, click, navigate, enter data and submit forms. Check the origin carefully. Actions may be irreversible.
+- A link can take the agent to a new site. Reading that site requires permission. Screenshots, history searches, closing tabs and file transfers require separate approval. Codex may also ask for tool approval.
+- Choose **Pause** to revoke temporary access, cancel pending requests and stop sidebar conversations. Completed actions and information already sent remain in effect.
 
-Если данные для формы известны, попросите агента подготовить их командой `prepare_fields`. Подтвердите показ и откройте Foxside на вкладке формы. Перетащите название каждой заготовки в нужное поле либо нажмите «Копировать» и вставьте текст. Значения отображаются в панели 15 минут. Проверьте и отправьте форму самостоятельно. Для подготовки текста не требуются ключи API.
+## Forms and protected pages
 
-## Что доступно
+On ordinary sites, ask the agent to fill the form, check it and wait for your review. The `fill_form` action accepts up to 20 fields and 24,000 characters in total. It checks references from the latest snapshot, field types, length constraints and available options before entering values. It reports verified fields and leaves submission to a separate action. A page can save values immediately or change mid-edit. Inspect any partial update before retrying.
 
-- Чат для каждой вкладки, список недавних бесед текущего сеанса, продолжение диалога через Codex CLI. Ссылка «Открыть в Codex» использует системный обработчик `codex://threads/`. Отображение беседы зависит от версии приложения и профиля.
-- До шести вкладок через @. Для каждой передаются заголовок, URL, до 24 000 символов текста и до 8 000 символов выделения. Дальнейшие части текста можно запросить через инструмент чтения страницы.
-- Открытие страниц в фоне, переходы, навигация по истории вкладки, активация и закрытие. Снимки, элементы страницы, прокрутка, клики, перетаскивание, выбор значений, ввод и работа с фреймами.
-- Чтение доступных субтитров и перемотка. Для YouTube сначала откройте расшифровку. Поддержка зависит от разметки сайта.
-- В разделе «Доступ» можно включить историю, закладки, группы вкладок и загрузки. Поиск в истории требует отдельного подтверждения каждого запроса. При отправке файла на сайт выберите его в панели. Предельный размер файла 8 МБ.
-- Пауза отменяет ожидающие запросы и останавливает диалоги панели. Уже отправленные данные и завершённые действия остаются в силе.
+Firefox [restricts extension access](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Content_scripts#restricted_domains) on domains including addons.mozilla.org. Foxside hides the control button for protected pages. If access fails after a grant, Foxside revokes control for that origin. Use **Check again** after changing available site permissions.
 
-## Разрешения и данные
+When the field values are already known, ask Codex to use `prepare_fields`. Approve the request and open Foxside on the target tab. Review each value and drag its label into the corresponding field or choose **Copy** and paste. Drafts expire after 15 minutes. You complete and submit the form yourself. This workflow requires no site API key.
 
-Для снимка фоновой вкладки Firefox требует разрешение на все адреса. Foxside ограничивает операции с содержимым обычными страницами HTTP и HTTPS, исключает приватные вкладки и показывает запросы доступа в панели или в отдельном окне Firefox. Для чтения можно разрешить конкретный источник до паузы или перезапуска. Запрет сайта действует в пределах сеанса и относится к прямому доступу к его страницам. Встроенное содержимое может попасть в текст или снимок другого сайта. Проверяйте адрес и параметры перед подтверждением. Не передавайте пароли и коды. Защита от ввода в стандартные поля паролей не покрывает нестандартные формы.
+## Other features
 
-Панель отправляет запросы через локальный Codex CLI с авторизацией пользователя. Данные передаются сервису модели и могут сохраняться в истории CLI. Используется лимит вашего аккаунта. В панели используется режим чтения файлов с отключённым инструментом оболочки. Параметры CLI пользователя для этих запусков пропускаются. Очистка панели не удаляет историю CLI. Само расширение не содержит ключей, аналитики или сторонних серверов. Инструмент MCP доступен локальным клиентам текущего пользователя. Для связи используются сокеты Unix. Дополнительные разрешения Flatpak на файловую систему не нужны.
+- Open, activate, group and close tabs. Navigate through a tab's history and work in background tabs.
+- Inspect page text, controls, frames and screenshots. Scroll, hover, click, type, drag and select options.
+- Read available captions and seek within videos. Some sites require you to open a transcript first.
+- In **Access**, optionally enable bookmarks, history, tab groups and downloads. For uploads, select a file up to 8 MB in the sidebar.
+- Start a chat per tab. Use **@ Tabs** to attach up to six pages. Each attachment can include the title, URL, 24,000 characters of page text and 8,000 characters of selected text. **Open in Codex** uses the system handler for `codex://threads/` and depends on your Codex app and profile.
 
-## Ограничения
+## Privacy and limits
 
-Foxside реализует работу с вкладками через MCP и собственную панель. Равенство функций с официальным расширением Chrome не достигнуто. Отсутствуют системное упоминание @Firefox в приложении, общая с Chrome база разрешений, импорт всех чатов ChatGPT и синхронизация памяти. Используется один активный профиль Firefox. События ввода программные. Сайты могут их отклонять. Защищённые страницы Firefox, системные диалоги и часть встроенных проигрывателей требуют ручного управления.
+Firefox requires broad host permission for background screenshots. Foxside restricts page interactions to HTTP and HTTPS and excludes private windows. Embedded content from other sites can appear in text and screenshots. Avoid sharing passwords, verification codes and sensitive data. Custom fields can conceal the type of information they accept.
 
-ZIP из локальной сборки не подписан Mozilla. Для постоянной установки в обычном Firefox нужна подпись Mozilla. Используйте ZIP расширения без локальных скриптов как пакет для проверки, если решите запросить подпись. Порядок действий описан в [документации Mozilla](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+The local companion uses Unix sockets. Codex may send shared content to your model provider and retain session history. Clearing the sidebar leaves that history intact. See the [privacy policy](PRIVACY.md) for details.
 
-## Проверка и удаление
+Foxside works with one active Firefox profile. It has no native @Firefox mention in the Codex app, shared Chrome permission store, ChatGPT chat import or memory sync. Sites may reject synthetic input. Browser dialogs and some media players require manual interaction. Use an interactive Codex chat when possible. Noninteractive `codex exec` calls, including sidebar chat actions, may fail when Codex requires tool approval.
 
-Для проверки связи с Firefox выполните
+## Check the connection
 
 ```sh
 printf '%s\n' '{"action":"status"}' | python3 -I "$HOME/.local/share/foxside-codex/mcp.py" --call
 ```
 
-При успешном подключении возвращается `"connected": true`. Поле `sharedTabs` содержит только вкладки сайтов с временным доступом. Пустой список допустим.
+Look for `"connected": true`. The `sharedTabs` list shows sites with active control grants and can be empty. To inspect a permitted tab, replace the JSON above with `{"action":"snapshot","tab":123}`, using its numeric tab ID.
 
-Проверить регистрацию можно командами `codex mcp get firefox_local`, `codex login status` и `systemctl --user status foxside-codex.socket`. Когда расширение отключено, служба foxside-codex.service может быть неактивна. Она запускается при подключении Firefox.
+If the connection fails, check `codex mcp get firefox_local`, `codex login status` and `systemctl --user status foxside-codex.socket`. The service can be inactive until Firefox connects.
 
-Чтобы удалить, выгрузите временное дополнение в Firefox и выполните `python3 setup.py --remove` из этой папки. Удаляются зарегистрированный MCP, неизменённые файлы навыка, пользовательские файлы службы, локальный компонент и неизменённая копия ZIP в загрузках. Исходники и история Codex сохраняются.
-
-## Сборка и проверка
+## Build and test
 
 ```sh
 python3 setup.py --build
-python3 -m unittest discover -s tests
+python3 -B -m unittest discover -s tests
 node tests/access.test.js
 ```
 
-Сборка создаёт `Foxside-Firefox.zip` в текущем каталоге без установки компонентов. В архив попадают только открытые исходники из `extension/`. Сборщику не нужны сеть, npm или зависимости Python. Для дополнительной проверки можно использовать Mozilla addons-linter. Настольный Firefox на Linux является единственной целевой платформой. Предупреждение о поддержке декларации данных на Android 140 к этой платформе не относится.
+The first command builds a reproducible unsigned `Foxside-Firefox.zip` in the current directory from the files in `extension/`. It needs only the Python standard library and performs no installation. Node.js runs the JavaScript tests. Mozilla's addons-linter may warn about the data declaration on Android 140. Foxside supports desktop Firefox Flatpak on Linux only.
 
-## English quick start
+## Uninstall
 
-Foxside lets Codex interact with permitted Firefox tabs. The UI is in Russian. This independent MIT-licensed project supports Firefox Flatpak on Linux only. Install Python 3.11+, systemd user services, xdg-user-dirs and Codex CLI, sign in to Codex, then run `python3 setup.py` as your regular user. Review [data handling](PRIVACY.md) first. The browser extension and native companion are both required. To test an unsigned build, load the generated ZIP through `about:debugging#/runtime/this-firefox` after each browser restart. Ask Codex to use `firefox_local` in a new chat. Confirm access in Firefox. Choose one-time access or allow control of the selected origin for 30 minutes. Use the sidebar pause button to revoke access. To remove the companion, run `python3 setup.py --remove`.
+Remove Foxside from Firefox and run `python3 setup.py --remove` from the source directory. This removes the companion, user service, MCP registration and unchanged copies of the skill and generated ZIP. Source files and Codex history remain on your computer.

@@ -35,7 +35,7 @@
         lines.push([Number.isFinite(seconds)?Math.floor(seconds):null, tidy(row.innerText)]);
       }
     }
-    if (!lines.length) throw Error('Откройте расшифровку видео или включите субтитры и повторите запрос.');
+    if (!lines.length) throw Error('Open the transcript or enable captions and try again.');
     return lines.slice(0,1500);
   }
   function target(a) {
@@ -44,8 +44,8 @@
     else if (a.selector) el=document.querySelector(a.selector);
     else if (Number.isFinite(a.x) && Number.isFinite(a.y)) el=document.elementFromPoint(a.x,a.y);
     else if (a.action==='press') el=document.activeElement;
-    if (!el?.isConnected) throw Error('Элемент не найден. Обновите snapshot.');
-    if (el.matches('input[type=password],input[autocomplete*=cc-],input[autocomplete*=one-time-code]')) throw Error('Введите защищённые данные вручную.');
+    if (!el?.isConnected) throw Error('Element not found. Request a fresh snapshot.');
+    if (el.matches('input[type=password],input[autocomplete*=cc-],input[autocomplete*=one-time-code]')) throw Error('Enter sensitive information manually.');
     return el;
   }
   function mouse(el,name,transfer) {
@@ -57,16 +57,16 @@
   function checkField(el,text) {
     if(!visible(el) || el.matches(':disabled,[readonly],[aria-disabled=true]') ||
         !el.matches('textarea,select,input:not([type]),input:is([type=text],[type=search],[type=url],[type=email],[type=tel],[type=number])'))
-      throw Error('Недоступное поле формы.');
+      throw Error('This form field is unavailable.');
     if (el.matches('select') && !Array.from(el.options).some(o=>o.value===text&&!o.matches(':disabled')))
-      throw Error('Недоступное значение списка.');
-    if (el.maxLength>=0 && text.length>el.maxLength)throw Error('Превышена длина значения.');
+      throw Error('This option is unavailable.');
+    if (el.maxLength>=0 && text.length>el.maxLength)throw Error('The value is too long.');
   }
   function fill(el,value) {
     el.focus();
     if(el.isContentEditable)el.textContent=value;
     else {
-      if (!el.matches('input:not([type=file]),textarea,select')||el.readOnly)throw Error('Поле недоступно для ввода.');
+      if (!el.matches('input:not([type=file]),textarea,select')||el.readOnly)throw Error('This field cannot be edited.');
       Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set.call(el,value);
     }
     el.dispatchEvent(new InputEvent('input',{bubbles:true,composed:true,inputType:'insertText',data:value}));
@@ -81,17 +81,17 @@
     const applied=[];
     for (const {el,text,ref} of pending) {
       try {
-        if(location.href!==a.expected || target({ref})!==el)throw Error('Форма изменилась.');
+        if(location.href!==a.expected || target({ref})!==el)throw Error('The form changed.');
         checkField(el,text);
         fill(el,text);
-        if (!el.isConnected || el.value!==text)throw Error('Проверьте изменившееся поле.');
+        if (!el.isConnected || el.value!==text)throw Error('Check the field that changed.');
         applied.push(ref);
       } catch(e) {return {verified:applied,failed:ref,reason:e.message,submitRequested:false};}
     }
     return {verified:applied,submitRequested:false};
   }
   async function run(a) {
-    if (location.href!==a.expected) throw Error('Страница изменилась. Повторите запрос.');
+    if (location.href!==a.expected) throw Error('The page changed. Try again.');
     let pos=Math.max(0,Number(a.offset)||0);
     switch(a.action) {
       case 'fill_form': return fillForm(a);
@@ -107,7 +107,7 @@
       case 'captions': return captions();
       case 'seek': {
         const v=document.querySelector('video,audio');
-        if (!v) throw Error('Нет видео или аудио.');
+        if (!v) throw Error('No video or audio found.');
         v.currentTime=Math.max(0,a.seconds||0); return v.currentTime;
       }
       case 'scroll': {
@@ -125,11 +125,11 @@
     }
     const el=target(a);
     el.scrollIntoView({block:'nearest',inline:'nearest'});
-    if (el.disabled) throw Error('Элемент недоступен.');
+    if (el.disabled) throw Error('This element is unavailable.');
     switch(a.action) {
       case 'hover': for (const t of ['pointerover','mouseover','mouseenter','mousemove']) mouse(el,t); break;
       case 'click': case 'double_click':
-        if (el.matches('input[type=file]')) throw Error('Для выбора файла используйте upload.');
+        if (el.matches('input[type=file]')) throw Error('Use upload to choose a file.');
         for (let i=0;i<(a.action==='click'?1:2);i++) {
           mouse(el,'pointerdown');mouse(el,'mousedown');el.focus();mouse(el,'pointerup');mouse(el,'mouseup');el.click();
         }
@@ -143,7 +143,7 @@
         mouse(el,'dragend',d); break;
       }
       case 'upload': {
-        if (!el.matches('input[type=file]') || !a.file) throw Error('Выберите поле загрузки и файл в панели.');
+        if (!el.matches('input[type=file]') || !a.file) throw Error('Select an upload field and choose a file in the sidebar.');
         const dt=new DataTransfer();
         dt.items.add(new File([Uint8Array.from(atob(a.file.data),ch=>ch.charCodeAt(0))],a.file.name,{type:a.file.type}));
         el.files=dt.files;
@@ -159,7 +159,7 @@
         }
         el.dispatchEvent(new KeyboardEvent('keyup',init));break;
       }
-      default: throw Error('Неизвестное действие');
+      default: throw Error('Unknown action');
     }
     return true;
   }

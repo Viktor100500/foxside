@@ -1,6 +1,6 @@
 ---
 name: firefox-agent
-description: Manage the user's actual Mozilla Firefox tabs with Foxside. Use when asked to interact with Firefox, Фаерфокс, Файрфокс or its signed-in pages, including finding tabs, reading them or filling forms. Skip generic browsing and questions about Firefox itself.
+description: Manage the user's actual Mozilla Firefox tabs with Foxside. Use when asked to interact with Firefox or its signed-in pages, including finding tabs, reading them or filling forms. Skip generic browsing and questions about Firefox itself.
 ---
 
 # Firefox via Foxside

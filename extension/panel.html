@@ -1,45 +1,45 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Foxside</title>
 <link rel="stylesheet" href="panel.css">
-<header><img src="mark.svg" alt="" width="30"><div><strong>Foxside</strong><small id="status">Подключение…</small></div>
-<button id="pause" title="Остановить управление">Пауза</button><button id="new" title="Новый чат">＋</button></header>
+<header><img src="mark.svg" alt="" width="30"><div><strong>Foxside</strong><small id="status">Connecting…</small></div>
+<button id="pause" title="Pause agent control">Pause</button><button id="new" title="New chat">＋</button></header>
 <div id="agent">
-<b>Агент Codex</b>
+<b>Codex agent</b>
 <div id="site"></div>
-<button id="manage" class="main">Разрешить на 30 минут</button>
-<small id="scope">Все вкладки этого сайта. Агент сможет читать страницы, нажимать кнопки и отправлять формы.</small>
-<button hidden id="retrySite">Проверить снова</button>
+<button id="manage" class="main">Allow control for 30 minutes</button>
+<small id="scope">The agent can read pages, click buttons and submit forms across all tabs on this site.</small>
+<button hidden id="retrySite">Check again</button>
 <div id="leases"></div>
 </div>
-<nav><select id="recent" aria-label="Недавние чаты"></select><button id="settings">Доступ</button></nav>
+<nav><select id="recent" aria-label="Recent chats"></select><button id="settings">Access</button></nav>
 <section id="controls" hidden>
-<b>Доступ к сайтам</b><p>Без временного доступа агент запрашивает разрешение на каждое действие. «Пауза» отзывает все разрешения агента.</p>
+<b>Site access</b><p>Without temporary access, each action needs approval. Pause revokes temporary access.</p>
 <div id="grants"></div>
-<button id="block">Запретить текущий сайт до конца сеанса</button>
+<button id="block">Block this site for this session</button>
 <div id="blocked"></div>
-<p>Разрешения действуют для всех локальных клиентов Foxside этого пользователя. Данные передаются в Codex и могут сохраняться в истории.</p>
-<p>Дополнительные возможности</p><div id="extras"></div>
-<button id="clear">Очистить чаты в панели</button>
-<p>Чаты Codex CLI сохраняются отдельно. Для удаления используйте Codex.</p>
+<p>Grants apply to all local Foxside clients under your account. Codex receives shared data and may save it in your history.</p>
+<p>Optional features</p><div id="extras"></div>
+<button id="clear">Clear sidebar chats</button>
+<p>Codex CLI stores its own chat history. Manage it in Codex.</p>
 </section>
 <div id="requests" aria-live="polite"></div>
 <section id="prepared" hidden>
-<b>Поля от агента</b><p>Проверьте текст. Перетащите его в поле или скопируйте. Заготовки исчезнут через 15 минут либо при переходе.</p>
-<div id="fields"></div><button id="discard">Удалить заготовки</button>
+<b>Draft fields from Codex</b><p>Review the text. Drag each label into its field or copy the value. Drafts expire in 15 minutes or when you leave the page.</p>
+<div id="fields"></div><button id="discard">Discard drafts</button>
 </section>
 <main id="feed" aria-live="polite"></main>
 <div id="notice" role="status" hidden></div>
 <form>
 <div id="pages"></div>
-<div id="picker" hidden><input type="search" id="filter" placeholder="Найти вкладку…" aria-label="Поиск вкладки"><div id="choices"></div></div>
-<textarea id="prompt" rows="3" maxlength="16000" placeholder="Спросите Codex…" aria-label="Сообщение"></textarea>
-<div class="row"><button type="button" id="attach">@ Вкладки</button><button type="button" id="current">+ Страница</button>
-<button type="submit" id="go" class="main" title="Отправить" aria-label="Отправить">↑</button></div>
+<div id="picker" hidden><input type="search" id="filter" placeholder="Find a tab…" aria-label="Search tabs"><div id="choices"></div></div>
+<textarea id="prompt" rows="3" maxlength="16000" placeholder="Ask Codex…" aria-label="Message"></textarea>
+<div class="row"><button type="button" id="attach">@ Tabs</button><button type="button" id="current">+ Page</button>
+<button type="submit" id="go" class="main" title="Send" aria-label="Send">↑</button></div>
 </form>
-<footer>Данные страниц и чаты передаются в Codex. <a href="https://github.com/Viktor100500/foxside/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Подробнее</a></footer>
+<footer>Codex receives shared pages and chats. <a href="https://github.com/Viktor100500/foxside/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy</a></footer>
 <script src="access.js"></script>
 <script src="panel.js"></script>
 </html>

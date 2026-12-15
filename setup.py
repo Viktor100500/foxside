@@ -54,9 +54,9 @@ def install():
     saved=json.loads((BASE/"skill-hashes").read_text()) if (BASE/"skill-hashes").is_file() else {}
     for name in SKILL_FILES:
         dest=SKILL/name
-        if dest.exists() and digest(dest)!=saved.get(name): raise RuntimeError("Имя навыка занято: "+str(dest))
-    if not FF.is_dir() or not Path(CLI).is_file(): raise RuntimeError("Нужны Firefox Flatpak и Codex CLI.")
-    if mcp_config() not in (None,MCP_ARGS): raise RuntimeError("Имя firefox_local уже занято.")
+        if dest.exists() and digest(dest)!=saved.get(name): raise RuntimeError("Skill name already in use: "+str(dest))
+    if not FF.is_dir() or not Path(CLI).is_file(): raise RuntimeError("Firefox Flatpak and Codex CLI are required.")
+    if mcp_config() not in (None,MCP_ARGS): raise RuntimeError("The name firefox_local is already in use.")
     BASE.mkdir(parents=True,mode=0o700,exist_ok=True)
     (BASE/"installed").write_text(MARK)
     (BASE/"sessions").mkdir(mode=0o700,exist_ok=True)
@@ -94,20 +94,20 @@ NoNewPrivileges=yes
     ctl("enable","--now",SOCKET.name)
     if not mcp_config():
         subprocess.run([CLI,"mcp","add",MCP,"--","/usr/bin/python3",*MCP_ARGS],check=True)
-    if mcp_config()!=MCP_ARGS: raise RuntimeError("Не удалось зарегистрировать MCP.")
+    if mcp_config()!=MCP_ARGS: raise RuntimeError("Could not register the MCP server.")
     folder=Path(subprocess.check_output(["xdg-user-dir","DOWNLOAD"],text=True).strip())/"Foxside"
     folder.mkdir(parents=True,exist_ok=True)
     target=folder/ARCHIVE
     if target.exists() and (not (BASE/"archive").exists() or (BASE/"archive").read_text()!=digest(target)):
-        raise RuntimeError("Файл уже существует: "+str(target))
+        raise RuntimeError("File already exists: "+str(target))
     build(target)
     (BASE/"archive").write_text(digest(target))
     for name in SKILL_FILES:
         (SKILL/name).parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(SRC/"firefox-agent"/name,SKILL/name)
     (BASE/"skill-hashes").write_text(json.dumps({name:digest(SKILL/name) for name in SKILL_FILES}))
-    print("Локальный компонент готов. Если Foxside уже установлен из каталога Mozilla, перезапустите расширение.")
-    print("Для тестирования без подписи загрузите временное дополнение в about:debugging#/runtime/this-firefox",target)
+    print("Local companion ready. If you installed Foxside from Mozilla Add-ons, reload the extension.")
+    print("To test an unsigned build, load this temporary add-on at about:debugging#/runtime/this-firefox",target)
 
 def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -133,7 +133,7 @@ def remove():
     for f in ("mcp.py","bridge.py","installed","codex","archive","skill-hashes"): (BASE/f).unlink(missing_ok=True)
     for d in (BASE/"sessions",BASE):
         if d.is_dir() and not any(d.iterdir()):d.rmdir()
-    print("Компонент удалён. История Codex CLI сохранена.")
+    print("Companion removed. Codex CLI history was preserved.")
 
 if __name__=="__main__":
     os.umask(0o077)

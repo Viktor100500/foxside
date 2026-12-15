@@ -1,31 +1,25 @@
-# Передача данных в Foxside
+# Foxside privacy policy
 
-Версия 0.3.0 · 15 декабря 2026 года
+Foxside for Codex connects Firefox to a local Codex client on Linux. The extension uses Firefox Native Messaging and local Unix sockets. The developer runs no data collection server and receives no browsing data through Foxside. Foxside contains no advertising, analytics or embedded API keys.
 
-Foxside соединяет Firefox с локальным клиентом Codex через Native Messaging и сокеты Unix. Доступ к сайту можно разрешить для одного действия, для чтения до паузы или для управления на 30 минут. Разрешение на управление охватывает все вкладки соответствующего источника (схема, домен и порт). Оно действует для локальных клиентов Foxside этого пользователя. Такие клиенты могут запрашивать действия даже при закрытой боковой панели.
+## Data shared with Codex
 
-## Что передаётся
+When you allow tab discovery, Codex can receive tab titles, URLs including search terms, tab and window identifiers, group identifiers and active tab status. A status check lists tabs on sites where you have granted temporary control.
 
-- При запросе вкладок могут передаваться заголовки, адреса с параметрами, идентификаторы вкладок и окон, сведения об активной вкладке и группах. Адреса могут содержать поисковые запросы. Проверка статуса показывает вкладки сайтов, для которых включено временное управление.
-- Во время работы с сайтом передаются запрошенные данные страницы, выделенный текст, видимые элементы, ссылки, доступные субтитры, сведения об операциях ввода, переходах и их результатах. В содержимом страниц могут оказаться личные сообщения. Снимки требуют отдельного подтверждения. Снимок может включать встроенные страницы других сайтов.
-- В боковом чате передаются сообщения, выбранные фрагменты и вложенные страницы. Перед отправкой можно удалить вложения. Для каждой приложенной страницы передаются заголовок, адрес, до 24 000 символов текста и до 8 000 символов выделения.
-- При отдельном разрешении расширение может искать в истории и закладках, работать с группами вкладок и загрузками. Результаты могут содержать названия страниц и закладок, URL, время посещения, имена скачанных файлов и состояние загрузки. Для передачи файла сайту пользователь выбирает его в панели. Файл передаётся полю загрузки на странице. Сайт может отправить его сразу.
-- Не разрешайте доступ к секретным материалам, паролям, одноразовым кодам, медицинским или финансовым данным. Стандартные поля паролей исключены из автоматического ввода. Нестандартные формы и текст страниц могут содержать конфиденциальные данные.
+Depending on your request and permissions, Codex may receive page text, selections, links, visible controls, captions, screenshots, navigation and interaction results. Page content may include personal communications. Screenshots can include content embedded from other sites.
 
-## Формы
+Sidebar messages and attachments go to Codex. Each page attachment includes its title, URL, up to 24,000 characters of page text and up to 8,000 characters of selected text. You can remove attachments before sending.
 
-После разрешения на заполнение команда агента может вводить несколько значений в поля страницы. Сайт может получить их до нажатия кнопки отправки. В режиме заготовок Foxside получает от клиента подписи и значения для показа в панели. Расширение не вносит эти заготовки в страницу самостоятельно. Они удаляются из памяти расширения при переходе, закрытии вкладки, паузе, явном удалении или через 15 минут. При нажатии «Копировать» выбранное значение попадает в системный буфер обмена, где может сохраниться в истории.
+Optional permissions enable history and bookmark searches, downloads and tab groups. Results can include titles, URLs, visit times, download names and status. When you choose a file for upload, Foxside places it in the selected website's file field. Sites can receive files and form values immediately, even before you submit a form.
 
-## Получатели и хранение
+## Form drafts
 
-Клиент Codex может отправлять данные поставщику модели, включая OpenAI, для выполнения задачи. Сроки хранения и обработка зависят от настроек клиента, учётной записи и условий поставщика. См. [политику конфиденциальности OpenAI](https://openai.com/policies/privacy-policy/). Ввод и другие действия на сайте видны соответствующему сайту. Автор Foxside не получает эти данные через собственный сервер. Расширение не содержит рекламы, аналитики или встроенных ключей API.
+With your approval, Codex can send up to 20 draft values to the Foxside sidebar for the current page. Preparing drafts does not enter them into the site. They stay in extension memory for up to 15 minutes. Discarding them, pausing Foxside, navigating away or closing the tab clears the drafts. Copying a value places it on the system clipboard. Your clipboard manager may retain it. A website may save values as soon as you paste, drag or enter them.
 
-Foxside хранит беседы панели и разрешения сайтов в оперативной памяти фоновой страницы. Локальный Codex может отдельно сохранять запросы, ответы и результаты инструментов в истории сеансов. Разрешения Firefox на дополнительные функции хранятся в профиле браузера.
+## Access and retention
 
-## Как остановить доступ
+A 30-minute control grant applies to all tabs with the same scheme, host and port, and to local Foxside clients running under your operating system account. These clients may act while the sidebar is closed. Screenshots, history searches and file transfers require separate confirmation. Avoid sharing passwords, verification codes and sensitive personal information.
 
-«Пауза» прекращает приём новых команд, отклоняет ожидающие запросы и отзывает временные разрешения. Уже выполненные операции не отменяются. «Доступ» позволяет отключить дополнительные функции или запретить сайт. Очистка панели не удаляет историю Codex. Для полного отключения удалите расширение и локальный компонент по [инструкции](README.md). По вопросам проекта обращайтесь через [GitHub Issues](https://github.com/Viktor100500/foxside/issues). Не прикладывайте личные данные или содержимое закрытых вкладок к публичным отчётам.
+Foxside keeps sidebar chats and site grants in extension memory. Firefox stores optional permissions in your profile. Codex may send your requests and browser context to your model provider, including OpenAI, and may retain local session history. Provider settings and policies govern processing and retention. See https://openai.com/policies/privacy-policy/ for OpenAI's policy.
 
-## English summary
-
-Foxside shares approved browser data with local Codex clients via native messaging and Unix sockets. This may include URLs, search terms, tab titles, web content, personal messages, page interactions, requested screenshots, chat input and attachments. Optional features can access history, bookmarks, downloads and tab groups. User-selected files go to the selected website. Codex may send context to the model provider, including OpenAI, and retain local session logs. The project author operates no data collection server. There is no advertising or analytics. Site grants cover all matching tabs and local Foxside clients of the current user. Pause revokes active grants. Removing the add-on or clearing sidebar messages does not erase Codex history or data already sent.
+Pause revokes temporary access and cancels pending requests. It cannot undo actions or recall data already sent. Clearing sidebar chats or uninstalling Foxside does not erase Codex history. For removal instructions visit https://github.com/Viktor100500/foxside. For support use https://github.com/Viktor100500/foxside/issues. Keep private content out of public reports.
