@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.zip
+*.xpi
+.env*
+.venv/
+node_modules/
+web-ext-artifacts/

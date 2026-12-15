@@ -1,0 +1,4 @@
+interface:
+  display_name: "Firefox"
+  short_description: "Управление вкладками Firefox из чата Codex"
+  default_prompt: "Используй $firefox-agent, чтобы найти открытые вкладки Firefox."

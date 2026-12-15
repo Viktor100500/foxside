@@ -1,0 +1,65 @@
+{
+  "manifest_version": 2,
+  "name": "Foxside для Codex",
+  "description": "Управление вкладками Firefox из Codex на Linux. Нужны Firefox Flatpak, локальный компонент Foxside и Codex CLI.",
+  "version": "0.2.1",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "foxside-codex@local.invalid",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "websiteContent",
+          "websiteActivity",
+          "browsingActivity",
+          "searchTerms",
+          "personalCommunications"
+        ],
+        "optional": [
+          "bookmarksInfo"
+        ]
+      }
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "tabs",
+    "contextMenus",
+    "webNavigation",
+    "<all_urls>"
+  ],
+  "optional_permissions": [
+    "downloads",
+    "bookmarks",
+    "history",
+    "tabGroups"
+  ],
+  "incognito": "not_allowed",
+  "icons": {
+    "48": "mark.svg",
+    "96": "mark.svg"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_action": {
+    "default_title": "Открыть Foxside",
+    "default_icon": "mark.svg"
+  },
+  "sidebar_action": {
+    "default_panel": "panel.html",
+    "default_title": "Foxside · Codex",
+    "default_icon": "mark.svg",
+    "open_at_install": true
+  },
+  "commands": {
+    "_execute_sidebar_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Period"
+      }
+    }
+  },
+  "homepage_url": "https://github.com/Viktor100500/foxside"
+}
