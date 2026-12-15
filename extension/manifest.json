@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Foxside для Codex",
   "description": "Управление вкладками Firefox из Codex на Linux. Нужны Firefox Flatpak, локальный компонент Foxside и Codex CLI.",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "browser_specific_settings": {
     "gecko": {
       "id": "foxside-codex@local.invalid",
@@ -41,6 +41,7 @@
   },
   "background": {
     "scripts": [
+      "access.js",
       "background.js"
     ]
   },

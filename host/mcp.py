@@ -5,11 +5,14 @@ import os
 import socket
 import sys
 
-ACTIONS = ('status tabs open navigate activate close back forward reload snapshot screenshot frames '
+ACTIONS = ('status fill_form prepare_fields tabs open navigate activate close back forward reload snapshot screenshot frames '
            'click double_click hover drag fill press select scroll wait upload download downloads '
            'history bookmarks bookmark captions seek group ungroup').split()
 DESCRIPTION = """Work with real Firefox tabs through Foxside. Only use on explicit Firefox requests.
 Start with status for connection, pause and sharedTabs (already authorized origins).
+Use fill_form(tab,fields:[{ref,text}]) to precheck and fill multiple visible text/select fields without submit.
+On pageAccess protected or permission do not request injection again. For a user-requested form, prepare_fields(tab,
+fields:[{label,text}]) offers plain text in the Firefox sidebar, never applies it to the site. No secrets.
 Use tabs(text?) to find more open tabs by title or URL, with a Firefox permission prompt if needed.
 No sidebar chat is required. Never retry denied actions. Don't issue commitments, messages, payments
 or destructive operations without the user's specific authorization. Check results after a click.
@@ -24,6 +27,8 @@ seek uses seconds. group adds tab to a new group named text, or to existing grou
 PROPS={k:{"type":t} for t,words in [
     ("integer","tab frame offset start ms groupId"),("number","x y dx dy seconds"),
     ("string","url text ref selector key to"),("boolean","ctrl shift alt")] for k in words.split()}
+PROPS["fields"]={"type":"array","minItems":1,"maxItems":20,"items":{"type":"object",
+    "properties":{x:{"type":"string"} for x in ("ref","label","text")},"required":["text"],"additionalProperties":False}}
 PROPS["action"]={"type":"string","enum":ACTIONS}
 TOOL={"name":"firefox","description":DESCRIPTION,"inputSchema":{
     "type":"object","properties":PROPS,"required":["action"],"additionalProperties":False}}
@@ -53,7 +58,7 @@ def answer(req):
     params=req.get("params",{})
     if method=="initialize":
         return {"protocolVersion":params.get("protocolVersion","2025-06-18"),"capabilities":{"tools":{}},
-                "serverInfo":{"name":"foxside","version":"0.2.1"}}
+                "serverInfo":{"name":"foxside","version":"0.3.0"}}
     if method=="ping": return {}
     if method=="tools/list": return {"tools":[TOOL]}
     if method=="tools/call":

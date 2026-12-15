@@ -54,10 +54,47 @@
     const EventClass=transfer?DragEvent:name.startsWith('pointer')?PointerEvent:MouseEvent;
     el.dispatchEvent(new EventClass(name,init));
   }
+  function checkField(el,text) {
+    if(!visible(el) || el.matches(':disabled,[readonly],[aria-disabled=true]') ||
+        !el.matches('textarea,select,input:not([type]),input:is([type=text],[type=search],[type=url],[type=email],[type=tel],[type=number])'))
+      throw Error('Недоступное поле формы.');
+    if (el.matches('select') && !Array.from(el.options).some(o=>o.value===text&&!o.matches(':disabled')))
+      throw Error('Недоступное значение списка.');
+    if (el.maxLength>=0 && text.length>el.maxLength)throw Error('Превышена длина значения.');
+  }
+  function fill(el,value) {
+    el.focus();
+    if(el.isContentEditable)el.textContent=value;
+    else {
+      if (!el.matches('input:not([type=file]),textarea,select')||el.readOnly)throw Error('Поле недоступно для ввода.');
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set.call(el,value);
+    }
+    el.dispatchEvent(new InputEvent('input',{bubbles:true,composed:true,inputType:'insertText',data:value}));
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  function fillForm(a) {
+    const pending=a.fields.map(({ref,text})=>{
+      const el=target({ref});
+      checkField(el,text);
+      return {el,text,ref};
+    });
+    const applied=[];
+    for (const {el,text,ref} of pending) {
+      try {
+        if(location.href!==a.expected || target({ref})!==el)throw Error('Форма изменилась.');
+        checkField(el,text);
+        fill(el,text);
+        if (!el.isConnected || el.value!==text)throw Error('Проверьте изменившееся поле.');
+        applied.push(ref);
+      } catch(e) {return {verified:applied,failed:ref,reason:e.message,submitRequested:false};}
+    }
+    return {verified:applied,submitRequested:false};
+  }
   async function run(a) {
     if (location.href!==a.expected) throw Error('Страница изменилась. Повторите запрос.');
     let pos=Math.max(0,Number(a.offset)||0);
     switch(a.action) {
+      case 'fill_form': return fillForm(a);
       case 'snapshot': {
         refs.clear();
         const all=Array.from(document.querySelectorAll(interactive)).filter(visible);
@@ -112,17 +149,7 @@
         el.files=dt.files;
         el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true})); break;
       }
-      case 'fill': case 'select': {
-        el.focus();
-        const value=String(a.text??'');
-        if (el.isContentEditable) el.textContent=value;
-        else {
-          if (!el.matches('input:not([type=file]),textarea,select')||el.readOnly) throw Error('Поле недоступно для ввода.');
-          Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set.call(el,value);
-        }
-        el.dispatchEvent(new InputEvent('input',{bubbles:true,composed:true,inputType:'insertText',data:value}));
-        el.dispatchEvent(new Event('change',{bubbles:true}));break;
-      }
+      case 'fill': case 'select': fill(el,String(a.text??''));break;
       case 'press': {
         el.focus();
         const init={key:a.key,bubbles:true,cancelable:true,ctrlKey:!!a.ctrl,shiftKey:!!a.shift,altKey:!!a.alt};

@@ -1,11 +1,28 @@
 'use strict';
 const B=browser, pending=new Map(), blocked=new Set(), grants=new Set(), panels=new Set();
-const access=new Map();
+const access=new Map(), prepared=new Map();
+const tabOps=new Set(['open','activate','back','forward','close','reload','navigate','bookmark','group','ungroup','prepare_fields']);
+const pageReason=url=>FoxAccess.reason(url);
+function requirePage(url) {
+  const code=pageReason(url);
+  if(code)throw Error('FOX_'+code.toUpperCase()+': '+FoxAccess.explain(code));
+}
+function dropPrepared(id) {
+  const old=prepared.get(id);
+  if(old)clearTimeout(old.timer);
+  prepared.delete(id);
+}
+function storeFields(tab,fields) {
+  dropPrepared(tab.id);
+  const timer=setTimeout(()=>{dropPrepared(tab.id);sync();},15*60*1000);
+  prepared.set(tab.id,{url:tab.url,fields,timer});
+  sync();
+}
 const duration=30*60*1000;
-const actions=new Set(['open','navigate','activate','reload','snapshot','frames','captions','seek','scroll','wait','hover','click','double_click','fill','select','press','drag']);
+const actions=new Set(['open','navigate','activate','reload','snapshot','frames','captions','seek','scroll','wait','hover','click','double_click','fill','select','press','drag','fill_form']);
 let listUntil=0, popupId, opening=false;
 function permit(origin) {
-  if (!paused && !blocked.has(origin)) {
+  if (!paused && !pageReason(origin) && !blocked.has(origin)) {
     grants.delete(origin);
     access.set(origin, Date.now()+duration);
   }
@@ -34,9 +51,10 @@ const chats=new Map(), active=new Map(), runs=new Map();
 let connected=false, native, timer, paused=false, draft=null;
 const good=url=>/^https?:\/\//i.test(url);
 const valid=t=>!t.incognito && good(t.url);
-const publicTab=t=>({tab:t.id,title:t.title,url:t.url,active:t.active,window:t.windowId,groupId:t.groupId});
+const publicTab=t=>({tab:t.id,title:t.title,url:t.url,active:t.active,window:t.windowId,groupId:t.groupId,pageAccess:pageReason(t.url)||'requestable'});
 const readable=new Set(['snapshot','frames','captions']);
 const labels={
+  prepare_fields:'Показать заготовки в панели без отправки на сайт',fill_form:'Заполнить поля формы',
   group:'Сгруппировать вкладку',ungroup:'Исключить вкладку из группы',tabs:'Список вкладок с адресами',history:'Поиск в истории',bookmarks:'Поиск в закладках',
   bookmark:'Добавить в закладки',download:'Скачать файл',downloads:'Последние загрузки',open:'Новая вкладка',
   navigate:'Перейти по адресу',back:'Назад',forward:'Вперёд',reload:'Обновить',activate:'Показать вкладку',
@@ -62,7 +80,7 @@ function sync() {
   B.browserAction.setBadgeText({text:pending.size?String(pending.size):paused?'II':access.size||listUntil?'ON':''});
   for (const p of panels) {
     if (p.tab==null) continue;
-    send(p,{kind:'state',connected,paused,access:[...access],listUntil,blocked:[...blocked],grants:[...grants],requests:[...pending.values()].map(x=>x.data),
+    send(p,{kind:'state',connected,paused,tabId:p.tab,fields:prepared.get(p.tab)?.fields||[],denied:[...FoxAccess.denied],access:[...access],listUntil,blocked:[...blocked],grants:[...grants],requests:[...pending.values()].map(x=>x.data),
       chat:chatFor(p.tab),recent:[...chats.values()].filter(c=>c.items.length).reverse()
         .map(c=>({key:c.key,title:c.title,busy:c.busy})).slice(0,40)});
   }
@@ -70,6 +88,7 @@ function sync() {
 function stopAll() {
   for (const x of [...pending.values()]) x.finish(false);
   grants.clear();access.clear();listUntil=0;
+  for(const id of prepared.keys())dropPrepared(id);
   for (const id of runs.keys()) native?.postMessage({kind:'stop',id});
   sync();
 }
@@ -115,7 +134,7 @@ function checkAccess(...urls) {
 function approve(a,tab,expected) {
   checkAccess(tab?.url,expected,a.url);
   const origin=(expected||a.url) && new URL(expected||a.url).origin;
-  const canManage=!!origin && !a.frame && actions.has(a.action) &&
+  const canManage=!!origin && !pageReason(origin) && !a.frame && actions.has(a.action) &&
     (a.action!=='navigate'||new URL(a.url).origin===origin);
   if(a.action==='tabs' && listUntil>Date.now())return Promise.resolve();
   if(canManage && managed(origin))return Promise.resolve();
@@ -149,10 +168,23 @@ async function current(id,expected) {
   if (!valid(t)||expected && t.url!==expected) throw Error('Вкладка недоступна или адрес изменился.');
   return t;
 }
+async function attach(tab,expected,frameId=0) {
+  requirePage(tab.url);
+  requirePage(expected);
+  await current(tab.id,tab.url);
+  try {
+    await B.tabs.executeScript(tab.id,{file:'page.js',frameId,runAt:'document_idle'});
+  } catch(e) {
+    if(!/missing host permission|permission to access|cannot access contents|restricted domain/i.test(e.message))throw e;
+    const origin=new URL(expected).origin;
+    FoxAccess.denied.add(origin);access.delete(origin);grants.delete(origin);sync();
+    requirePage(expected);
+  }
+  await current(tab.id,tab.url);
+}
 async function page(tab,a,expected) {
   const frameId=a.frame||0;
-  await current(tab.id,tab.url);
-  await B.tabs.executeScript(tab.id,{file:'page.js',frameId,runAt:'document_idle'});
+  await attach(tab,expected,frameId);
   const r=await B.tabs.sendMessage(tab.id,{kind:'page',args:{...a,expected}},{frameId});
   if (!r || r.error) throw Error(r?.error||'Страница недоступна');
   return r.value;
@@ -179,9 +211,19 @@ async function tool(a) {
   const op=a.action;
   const global=['tabs','history','bookmarks','downloads','open','download'].includes(op);
   const t=global?null:await current(a.tab);
+  if(op==='prepare_fields' && a.url && safeURL(a.url)!==t.url)
+    throw Error('Адрес изменился. Выберите нужную вкладку.');
   if (['navigate','open','download'].includes(op)) a.url=safeURL(a.url);
   const expected=a.frame ? safeURL((await B.webNavigation.getFrame({tabId:t.id,frameId:a.frame})).url) : t?.url;
   if (paused) throw Error('Пауза');
+  if (t && !tabOps.has(op)) {
+    requirePage(t.url);
+    requirePage(expected);
+  }
+  if (op==='fill_form'||op==='prepare_fields') {
+    a.fields=FoxAccess.validate(a.fields,op);
+    if(op==='prepare_fields' && a.frame)throw Error('Укажите вкладку без фрейма.');
+  }
   const perm=({group:'tabGroups',ungroup:'tabGroups',download:'downloads',downloads:'downloads',history:'history',bookmarks:'bookmarks',bookmark:'bookmarks'})[op];
   const req={permissions:[perm]};
   if (perm==='bookmarks')req.data_collection=['bookmarksInfo'];
@@ -191,6 +233,9 @@ async function tool(a) {
   if (paused) throw Error('Пауза');
   if (t) await current(t.id,t.url);
   switch(op) {
+    case 'prepare_fields':
+      storeFields(t,a.fields);
+      return {prepared:a.fields.length,applied:false,submitted:false,expiresMinutes:15};
     case 'group': {
       if (a.groupId>=0) return B.tabs.group({tabIds:[t.id],groupId:a.groupId});
       const groupId=await B.tabs.group({tabIds:[t.id]});
@@ -271,12 +316,20 @@ B.runtime.onConnect.addListener(p=>{
       if (m.kind==='approve') pending.get(m.id)?.finish(m.ok,m.remember,m.file);
       if (m.kind==='manage' && !paused) {
         const t=await current(p.tab,m.url);
+        await attach(t,t.url);
         permit(new URL(t.url).origin);
+      }
+      if (m.kind==='discard')dropPrepared(p.tab);
+      if (m.kind==='retrySite') {
+        const t=await current(p.tab,m.url);
+        FoxAccess.denied.delete(new URL(t.url).origin);
+        await attach(t,t.url);
       }
       if (m.kind==='revoke') access.delete(m.origin);
       if (m.kind==='unlist') listUntil=0;
       if (m.kind==='block') {
         const origin=new URL(safeURL(m.origin)).origin;
+        for(const [id,entry] of prepared)if(new URL(entry.url).origin===origin)dropPrepared(id);
         blocked.add(origin);grants.delete(origin);access.delete(origin);
         for (const x of [...pending.values()]) if (x.data.origin===origin) x.finish(false);
       }
@@ -288,7 +341,11 @@ B.runtime.onConnect.addListener(p=>{
     } catch(e) {send(p,{kind:'error',text:e.message});}
   });
 });
-B.tabs.onRemoved.addListener(id=>active.delete(id));
+B.tabs.onRemoved.addListener(id=>{active.delete(id);dropPrepared(id);});
+B.tabs.onUpdated.addListener((id,change)=>{
+  if (prepared.has(id) && (change.status==='loading'||change.url)) {dropPrepared(id);sync();}
+});
+B.permissions.onAdded.addListener(()=>{FoxAccess.denied.clear();sync();});
 B.browserAction.onClicked.addListener(()=>B.sidebarAction.toggle());
 B.contextMenus.create({id:'ask',title:'Спросить Codex',contexts:['selection','page','link','video'],documentUrlPatterns:['http://*/*','https://*/*']});
 B.contextMenus.onClicked.addListener((info,t)=>{

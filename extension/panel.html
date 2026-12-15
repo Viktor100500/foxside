@@ -11,6 +11,7 @@
 <div id="site"></div>
 <button id="manage" class="main">Разрешить на 30 минут</button>
 <small id="scope">Все вкладки этого сайта. Агент сможет читать страницы, нажимать кнопки и отправлять формы.</small>
+<button hidden id="retrySite">Проверить снова</button>
 <div id="leases"></div>
 </div>
 <nav><select id="recent" aria-label="Недавние чаты"></select><button id="settings">Доступ</button></nav>
@@ -25,6 +26,10 @@
 <p>Чаты Codex CLI сохраняются отдельно. Для удаления используйте Codex.</p>
 </section>
 <div id="requests" aria-live="polite"></div>
+<section id="prepared" hidden>
+<b>Поля от агента</b><p>Проверьте текст. Перетащите его в поле или скопируйте. Заготовки исчезнут через 15 минут либо при переходе.</p>
+<div id="fields"></div><button id="discard">Удалить заготовки</button>
+</section>
 <main id="feed" aria-live="polite"></main>
 <div id="notice" role="status" hidden></div>
 <form>
@@ -35,5 +40,6 @@
 <button type="submit" id="go" class="main" title="Отправить" aria-label="Отправить">↑</button></div>
 </form>
 <footer>Данные страниц и чаты передаются в Codex. <a href="https://github.com/Viktor100500/foxside/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Подробнее</a></footer>
+<script src="access.js"></script>
 <script src="panel.js"></script>
 </html>

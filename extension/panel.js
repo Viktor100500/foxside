@@ -17,12 +17,43 @@ function draft() {
   if(!drafts.has(tab.id))drafts.set(tab.id,{text:'',pages:[]});
   return drafts.get(tab.id);
 }
+const normalScope=$('scope').textContent;
+let previousFields='';
+function showFields(fields){
+  const fingerprint=JSON.stringify([tab?.id,fields]);
+  if(previousFields===fingerprint)return;
+  previousFields=fingerprint;
+  $('prepared').hidden=!fields.length;
+  $('fields').replaceChildren(...fields.map(({label,text})=>{
+    const row=elem('div',null,'field-item');
+    const preview=elem('textarea');preview.value=text;preview.readOnly=true;preview.rows=2;
+    preview.setAttribute('aria-label',label);
+    const copy=button('Копировать',async()=>{
+      preview.select();
+      try {await navigator.clipboard.writeText(text);copy.textContent='Скопировано';}
+      catch {preview.focus();preview.select();notice('Нажмите Ctrl+C, затем вставьте в поле на сайте.');}
+    });
+    const handle=elem('b',label);handle.draggable=true;
+    handle.ondragstart=e=>{e.dataTransfer.setData('text/plain',text);e.dataTransfer.effectAllowed='copy';};
+    row.append(handle,copy,preview);return row;
+  }));
+}
+$('discard').onclick=()=>emit('discard');
+$('retrySite').onclick=()=>emit('retrySite',{url:tab.url});
 function permissionsView(){
   if(!tab||!state||popup)return;
   const origin=valid(tab)?new URL(tab.url).origin:null;
+  FoxAccess.denied.clear();
+  for(const site of state.denied)FoxAccess.denied.add(site);
+  const reason=FoxAccess.reason(tab.url);
+  $('scope').textContent=FoxAccess.explain(reason)||normalScope;
+  $('retrySite').hidden=reason!=='permission';
+  $('current').disabled=!!reason||!valid(tab);
+  $('manage').hidden=!!reason;
+  if(reason) $('site').textContent=origin||'Служебная страница';
   const active=state.access.some(([o])=>o===origin);
   $('site').textContent=origin||'Откройте вкладку с сайтом';
-  $('manage').disabled=!origin||state.paused||!state.connected||state.blocked.includes(origin);
+  $('manage').disabled=!!reason||!origin||state.paused||!state.connected||state.blocked.includes(origin);
   $('manage').textContent=active?'Отключить управление':'Разрешить на 30 минут';
   $('manage').onclick=()=>active?emit('revoke',{origin}):emit('manage',{url:tab.url});
   const lease=(o,end,fn)=>button('×  '+o+' · '+Math.max(1,Math.ceil((end-Date.now())/60000))+' мин',fn,'chip');
@@ -35,9 +66,10 @@ function pages() {
     const b=button('×  '+(p.title||p.url),()=>{draft().pages.splice(i,1);pages();},'chip');
     b.title=p.url;return b;
   }));
-  $('current').disabled=!valid(tab);$('block').disabled=!valid(tab);
+  $('current').disabled=!valid(tab)||!!FoxAccess.reason(tab.url);$('block').disabled=!valid(tab);
 }
 function add(t) {
+  if (FoxAccess.reason(t.url))return notice(FoxAccess.explain(FoxAccess.reason(t.url)));
   if (!valid(t)) return notice('Откройте обычную веб-страницу.');
   const list=draft().pages;
   if (list.length>=6) return notice('Можно приложить до шести вкладок.');
@@ -47,6 +79,7 @@ function add(t) {
 async function refresh(){
   const [t]=await browser.tabs.query({windowId:win,active:true});
   if(!t) return;
+  if(tab?.id!==t.id||tab?.url!==t.url)showFields([]);
   tab=t;$('prompt').value=draft().text;pages();emit('tab',{tab:t.id});
 }
 browser.windows.getCurrent().then(w=>{win=w.id;refresh();});
@@ -56,7 +89,7 @@ $('prompt').oninput=()=>{draft().text=$('prompt').value;if(draft().text.endsWith
 $('current').onclick=()=>add(tab);
 async function filter(){
   const q=$('filter').value.toLowerCase();
-  const tabs=(await browser.tabs.query({})).filter(t=>valid(t)&&(t.title+' '+t.url).toLowerCase().includes(q));
+  const tabs=(await browser.tabs.query({})).filter(t=>valid(t)&&!FoxAccess.reason(t.url)&&(t.title+' '+t.url).toLowerCase().includes(q));
   $('choices').replaceChildren(...tabs.map(t=>{
     const b=button(t.title||t.url,()=>{
       $('prompt').value=draft().text=draft().text.replace(/@$/,'');add(t);
@@ -105,6 +138,7 @@ function approval(r) {
     emit('approve',{id:r.id,ok,remember,file});
   };
   box.append(button('Отклонить',()=>respond(false)),button('Разрешить',()=>respond(true),'main'));
+  if(r.args.action==='prepare_fields')box.append(elem('p','После подтверждения откройте панель Foxside на вкладке формы. Перенос текста выполняется вручную.'));
   if(r.canManage) {
     box.append(elem('p','Во всех вкладках этого сайта агент сможет читать страницы, нажимать кнопки и отправлять формы.'));
     box.append(button('Управление на 30 минут · '+r.origin,()=>respond(true,'manage'),'suggestion'));
@@ -156,7 +190,8 @@ port.onMessage.addListener(m=>{
   }
   if(m.kind==='sent'){drafts.delete(m.tab);if(m.tab===tab.id){$('prompt').value='';pages();}return;}
   if(m.kind!=='state')return;
-  state=m;permissionsView();
+  if(!popup && tab && tab.id!==m.tabId)return;
+  state=m;permissionsView();if(!popup)showFields(m.fields);
   $('status').textContent=m.paused?'На паузе':m.connected?'● Codex подключён':'Нет связи с Codex';
   $('pause').textContent=m.paused?'Продолжить':'Пауза';
   $('go').disabled=m.paused||!m.connected;
